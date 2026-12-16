@@ -37,13 +37,18 @@ def local_path(host, path):
         clean += ".mjs"
     if clean.endswith("/") or clean == "":
         clean += "index"
+    if ".." in clean.split("/") or "\\" in clean:
+        raise ValueError("unsafe path " + clean)
     return HOSTS[host] + clean
 
 
 def rewrite(text):
     def repl(m):
         host, path = m.group(1), m.group(2)
-        lp = local_path(host, path)
+        try:
+            lp = local_path(host, path)
+        except ValueError:
+            return m.group(0)
         query = ""
         if "?" in path and host != "cdn.simpleicons.org":
             query = "?" + path.split("?", 1)[1]
@@ -64,7 +69,10 @@ def main():
     def queue_assets(text, base_url=None):
         for m in ABS_RE.finditer(text):
             url = "https://" + m.group(1) + m.group(2)
-            key = local_path(m.group(1), m.group(2))
+            try:
+                key = local_path(m.group(1), m.group(2))
+            except ValueError:
+                continue
             if key not in seen_assets:
                 seen_assets.add(key)
                 assets.append((url, m.group(1), m.group(2)))
@@ -73,7 +81,10 @@ def main():
                 full = urllib.parse.urljoin(base_url, rel)
                 p = urllib.parse.urlparse(full)
                 if p.netloc in HOSTS:
-                    key = local_path(p.netloc, p.path)
+                    try:
+                        key = local_path(p.netloc, p.path)
+                    except ValueError:
+                        continue
                     if key not in seen_assets:
                         seen_assets.add(key)
                         assets.append((full, p.netloc, p.path))

@@ -26,6 +26,8 @@ def main():
             f.write_text(new, encoding="utf-8")
             patched += n
     for mod_dir, name in sorted(wanted):
+        if not re.fullmatch(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*", mod_dir):
+            continue
         url = f"https://framerusercontent.com/cms/{mod_dir}/{name}"
         dest = OUT / "_ext" / "fuc" / "cms" / mod_dir / name
         dest.parent.mkdir(parents=True, exist_ok=True)
